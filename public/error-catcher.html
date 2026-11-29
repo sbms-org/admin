@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Catcher - PharmaNet Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .section {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .error-box {
+            background: #1a1a1a;
+            border: 2px solid #dc3545;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .error-box.empty {
+            border-color: #4CAF50;
+            color: #4CAF50;
+        }
+
+        .error-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #2d2d2d;
+            border-radius: 4px;
+            border-left: 3px solid #dc3545;
+        }
+
+        .error-type {
+            color: #ff6b6b;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .error-message {
+            color: #ffd93d;
+            margin-bottom: 5px;
+        }
+
+        .error-stack {
+            color: #999;
+            font-size: 11px;
+            margin-top: 5px;
+            white-space: pre-wrap;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            margin: 5px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .button:hover {
+            background: #5568d3;
+        }
+
+        .button.danger {
+            background: #dc3545;
+        }
+
+        .button.danger:hover {
+            background: #c82333;
+        }
+
+        .button.success {
+            background: #4CAF50;
+        }
+
+        .button.success:hover {
+            background: #45a049;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 5px;
+        }
+
+        .status.good {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .status.bad {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status.warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .info-card {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .info-label {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        #liveConsole {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .console-line {
+            margin: 3px 0;
+            padding: 3px 0;
+        }
+
+        .console-error {
+            color: #ff6b6b;
+        }
+
+        .console-warn {
+            color: #ffd93d;
+        }
+
+        .console-info {
+            color: #6bcfff;
+        }
+
+        .console-log {
+            color: #0f0;
+        }
+
+        .timestamp {
+            color: #666;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐛 Error Catcher</h1>
+            <p>Real-time JavaScript error monitoring for Portal</p>
+        </div>
+
+        <!-- Status Overview -->
+        <div class="section">
+            <h2>📊 System Status</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-label">Dev Server</div>
+                    <div class="info-value">
+                        <span class="status good">✓ Running</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Backend API</div>
+                    <div class="info-value" id="backendStatus">
+                        <span class="status warning">? Checking...</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Errors Caught</div>
+                    <div class="info-value">
+                        <span id="errorCount">0</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">LocalStorage Items</div>
+                    <div class="info-value">
+                        <span id="storageCount">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Console -->
+        <div class="section">
+            <h2>📺 Live Console Output</h2>
+            <div id="liveConsole">
+                <div class="console-line console-info">
+                    <span class="timestamp">[READY]</span>
+                    Error catcher initialized. Monitoring for errors...
+                </div>
+            </div>
+        </div>
+
+        <!-- Caught Errors -->
+        <div class="section">
+            <h2>🚨 Caught Errors</h2>
+            <div id="errorList" class="error-box empty">
+                ✓ No errors detected yet. This is good!
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="section">
+            <h2>🎬 Actions</h2>
+            <button class="button danger" onclick="clearStorage()">Clear Browser Storage</button>
+            <button class="button" onclick="testReactApp()">Test React App</button>
+            <button class="button success" onclick="openDashboard()">Open Dashboard</button>
+            <button class="button" onclick="location.reload()">Refresh Page</button>
+        </div>
+
+        <!-- Instructions -->
+        <div class="section">
+            <h2>📋 What to Do</h2>
+            <ol style="line-height: 1.8; margin-left: 20px;">
+                <li>Click <strong>"Clear Browser Storage"</strong> to remove old tokens</li>
+                <li>Click <strong>"Test React App"</strong> to load the app in an iframe</li>
+                <li>Watch the <strong>"Live Console Output"</strong> section above for errors</li>
+                <li>If you see errors, take a screenshot and share it</li>
+                <li>If no errors, click <strong>"Open Dashboard"</strong> to use the app</li>
+            </ol>
+        </div>
+
+        <!-- Hidden iframe for testing -->
+        <iframe id="testFrame" style="display: none;"></iframe>
+    </div>
+
+    <script>
+        let errorCount = 0;
+        const errorList = document.getElementById('errorList');
+        const liveConsole = document.getElementById('liveConsole');
+        const errorCountEl = document.getElementById('errorCount');
+
+        // Add console line
+        function addConsoleLine(type, ...args) {
+            const line = document.createElement('div');
+            line.className = `console-line console-${type}`;
+
+            const timestamp = new Date().toLocaleTimeString();
+            const message = args.map(arg => {
+                if (typeof arg === 'object') {
+                    try {
+                        return JSON.stringify(arg, null, 2);
+                    } catch {
+                        return String(arg);
+                    }
+                }
+                return String(arg);
+            }).join(' ');
+
+            line.innerHTML = `<span class="timestamp">[${timestamp}]</span>${message}`;
+            liveConsole.appendChild(line);
+            liveConsole.scrollTop = liveConsole.scrollHeight;
+        }
+
+        // Capture console methods
+        const originalConsole = {
+            log: console.log,
+            error: console.error,
+            warn: console.warn,
+            info: console.info
+        };
+
+        console.log = function (...args) {
+            originalConsole.log.apply(console, args);
+            addConsoleLine('log', ...args);
+        };
+
+        console.error = function (...args) {
+            originalConsole.error.apply(console, args);
+            addConsoleLine('error', '❌ ERROR:', ...args);
+            addError('Console Error', args.join(' '), '');
+        };
+
+        console.warn = function (...args) {
+            originalConsole.warn.apply(console, args);
+            addConsoleLine('warn', '⚠ WARNING:', ...args);
+        };
+
+        console.info = function (...args) {
+            originalConsole.info.apply(console, args);
+            addConsoleLine('info', 'ℹ INFO:', ...args);
+        };
+
+        // Capture window errors
+        window.addEventListener('error', (event) => {
+            addError(
+                'JavaScript Error',
+                event.message,
+                event.error?.stack || event.filename + ':' + event.lineno
+            );
+        });
+
+        // Capture unhandled promise rejections
+        window.addEventListener('unhandledrejection', (event) => {
+            addError(
+                'Unhandled Promise Rejection',
+                event.reason?.message || String(event.reason),
+                event.reason?.stack || ''
+            );
+        });
+
+        // Add error to list
+        function addError(type, message, stack) {
+            errorCount++;
+            errorCountEl.textContent = errorCount;
+
+            if (errorList.classList.contains('empty')) {
+                errorList.classList.remove('empty');
+                errorList.innerHTML = '';
+            }
+
+            const errorItem = document.createElement('div');
+            errorItem.className = 'error-item';
+            errorItem.innerHTML = `
+                <div class="error-type">${type}</div>
+                <div class="error-message">${message}</div>
+                ${stack ? `<div class="error-stack">${stack}</div>` : ''}
+            `;
+            errorList.appendChild(errorItem);
+        }
+
+        // Check backend
+        async function checkBackend() {
+            const statusEl = document.getElementById('backendStatus');
+            try {
+                const response = await fetch('http://localhost:5000/api/health');
+                if (response.ok) {
+                    statusEl.innerHTML = '<span class="status good">✓ Connected</span>';
+                    addConsoleLine('info', '✓ Backend API is reachable');
+                } else {
+                    throw new Error('Backend returned error');
+                }
+            } catch (error) {
+                statusEl.innerHTML = '<span class="status bad">✗ Offline</span>';
+                addConsoleLine('error', '✗ Backend API is not reachable:', error.message);
+            }
+        }
+
+        // Check storage
+        function checkStorage() {
+            const count = localStorage.length;
+            document.getElementById('storageCount').textContent = count;
+            addConsoleLine('info', `Found ${count} items in localStorage`);
+
+            if (count > 0) {
+                addConsoleLine('warn', 'LocalStorage contents:');
+                for (let i = 0; i < count; i++) {
+                    const key = localStorage.key(i);
+                    const value = localStorage.getItem(key);
+                    addConsoleLine('log', `  ${key}: ${value.substring(0, 50)}...`);
+                }
+            }
+        }
+
+        // Clear storage
+        function clearStorage() {
+            const count = localStorage.length;
+            localStorage.clear();
+            sessionStorage.clear();
+            addConsoleLine('info', `✓ Cleared ${count} items from storage`);
+            checkStorage();
+            alert('Storage cleared! You can now test the React app.');
+        }
+
+        // Test React app
+        function testReactApp() {
+            addConsoleLine('info', 'Loading React app in iframe...');
+            const iframe = document.getElementById('testFrame');
+            iframe.src = '/';
+
+            iframe.onload = () => {
+                addConsoleLine('info', '✓ React app loaded in iframe');
+                addConsoleLine('info', 'Check above for any errors that occurred during loading');
+            };
+
+            iframe.onerror = (error) => {
+                addConsoleLine('error', '✗ Failed to load React app:', error);
+            };
+        }
+
+        // Open dashboard
+        function openDashboard() {
+            addConsoleLine('info', 'Opening dashboard in new tab...');
+            window.open('/', '_blank');
+        }
+
+        // Initialize
+        addConsoleLine('info', 'Checking backend API...');
+        checkBackend();
+        checkStorage();
+
+        addConsoleLine('info', '');
+        addConsoleLine('info', '='.repeat(50));
+        addConsoleLine('info', 'Ready! Click "Test React App" to check for errors.');
+        addConsoleLine('info', '='.repeat(50));
+    </script>
+</body>
+
+</html>

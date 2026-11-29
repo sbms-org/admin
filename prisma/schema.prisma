@@ -1,0 +1,758 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 1. Profiles (extends auth.users)
+model Profile {
+  id                        String    @id @db.Uuid
+  email                     String    @unique
+  first_name                String?
+  last_name                 String?
+  phone                     String?   @unique
+  role                      String    @default("customer")
+  profile_picture_url       String?
+  fcm_token                 String?
+  is_active                 Boolean   @default(true)
+  advanced_search_unlocked  Boolean   @default(false)
+  advanced_search_unlocked_at DateTime? @db.Timestamptz
+  created_at                DateTime  @default(now()) @db.Timestamptz
+  updated_at                DateTime  @default(now()) @db.Timestamptz
+
+  pharmacy                  Pharmacy? @relation("ProfileToPharmacy")
+  approved_pharmacies       Pharmacy[] @relation("ApprovedBy")
+  approved_products          Product[] @relation("ProductApprovedBy")
+  updated_orders             Order[]  @relation("OrderUpdatedBy")
+  addresses                  Address[]
+  orders                     Order[]  @relation("ProfileToOrder")
+  carts                      Cart?
+  reviews                    Review[]
+  wishlist                   Wishlist?
+  chat_participants          ChatParticipant[]
+  sent_messages              Message[]
+  notifications              Notification[]
+  status_history             OrderStatusHistory[]
+  created_promotions         Promotion[]  @relation("PromotionCreator")
+  payment_methods            PaymentMethod[]
+  loyalty_point              LoyaltyPoint?
+  loyalty_transactions       LoyaltyTransaction[]
+
+  @@map("profiles")
+}
+
+// 2. Pharmacies (formerly Sellers)
+model Pharmacy {
+  id                        String    @id @default(uuid()) @db.Uuid
+  user_id                   String    @unique @db.Uuid
+  pharmacy_name             String    @map("store_name")
+  pharmacy_slug             String    @unique @map("store_slug")
+  pharmacy_logo             String?   @map("store_logo")
+  pharmacy_banner           String?   @map("store_banner")
+  pharmacy_description      String?   @map("store_description")
+  business_registration     String?
+  pharmacy_license_url      String?   @map("business_license_url")
+  pharmacist_license_url    String?   @map("verification_doc_url")
+  pharmacist_name           String?
+  pharmacist_license_number String?
+  pharmacy_license_number   String?
+  operating_hours           Json?
+  tax_id                    String?
+  business_address          String?
+  business_phone            String?
+  business_email            String?
+  bank_name                 String?
+  bank_account_name         String?
+  bank_account_number       String?
+  bank_branch_code          String?
+  commission_rate           Decimal   @default(10.00) @db.Decimal(5, 2)
+  approval_status           String    @default("pending")
+  approved_by               String?   @db.Uuid
+  approved_at               DateTime? @db.Timestamptz
+  rejection_reason          String?
+  is_featured               Boolean   @default(false)
+  rating                    Decimal   @default(0) @db.Decimal(3, 2)
+  total_reviews             Int       @default(0)
+  total_revenue             Decimal   @default(0.00) @db.Decimal(12, 2)
+  total_orders              Int       @default(0)
+  created_at                DateTime  @default(now()) @db.Timestamptz
+  updated_at                DateTime  @default(now()) @db.Timestamptz
+
+  profile                   Profile   @relation("ProfileToPharmacy", fields: [user_id], references: [id], onDelete: Cascade)
+  approver                  Profile?  @relation("ApprovedBy", fields: [approved_by], references: [id])
+  products                  Product[]
+  order_items               OrderItem[]
+  analytics                 Analytics[]
+  featured_products         FeaturedProductPayment[] @relation("PharmacyFeaturedProducts")
+  subscription              PharmacySubscription?    @relation("PharmacySubscription")
+
+  @@map("sellers")
+}
+
+// 3. Categories
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  image       String?
+  parent_id   String?   @db.Uuid
+  sort_order  Int       @default(0)
+  status      String    @default("active")
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  updated_at  DateTime  @default(now()) @db.Timestamptz
+
+  parent      Category?  @relation("CategoryHierarchy", fields: [parent_id], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  products    Product[]
+
+  @@map("categories")
+}
+
+// 4. Brands (Manufacturers)
+model Brand {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  logo        String?
+  description String?
+  is_active   Boolean   @default(true)
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  updated_at  DateTime  @default(now()) @db.Timestamptz
+
+  products    Product[]
+
+  @@map("brands")
+}
+
+// 5. Products (Medications)
+model Product {
+  id                  String    @id @default(uuid()) @db.Uuid
+  pharmacy_id         String    @db.Uuid @map("seller_id")
+  category_id         String?   @db.Uuid
+  brand_id            String?   @db.Uuid
+  name                String
+  slug                String?    @unique
+  sku                 String?
+  description         String?
+  short_description   String?
+  price               Decimal    @db.Decimal(10, 2)
+  discount_price      Decimal?   @db.Decimal(10, 2)
+  discount_start      DateTime?  @db.Timestamptz
+  discount_end        DateTime?  @db.Timestamptz
+  cost_price          Decimal?   @db.Decimal(10, 2)
+  quantity            Int        @default(0)
+  low_stock_threshold  Int?
+  weight              Decimal?   @db.Decimal(8, 2)
+  length              Decimal?   @db.Decimal(8, 2)
+  width               Decimal?   @db.Decimal(8, 2)
+  height              Decimal?   @db.Decimal(8, 2)
+  
+  // Pharmacy specific fields
+  dosage              String?
+  expiry_date         DateTime?  @db.Date
+  manufacturer        String?
+  prescription_required Boolean  @default(false)
+  
+  is_featured         Boolean    @default(false)
+  is_boosted          Boolean    @default(false)
+  boost_start         DateTime?  @db.Timestamptz
+  boost_end           DateTime?  @db.Timestamptz
+  is_published        Boolean    @default(true)
+  approval_status     String     @default("pending")
+  approved_by         String?    @db.Uuid
+  approved_at         DateTime?  @db.Timestamptz
+  rejection_reason    String?
+  views               Int        @default(0)
+  sold_count          Int        @default(0)
+  rating              Decimal    @default(0) @db.Decimal(3, 2)
+  review_count        Int        @default(0)
+  images              Json?      @default("[]")
+  created_at          DateTime   @default(now()) @db.Timestamptz
+  updated_at          DateTime   @default(now()) @db.Timestamptz
+
+  pharmacy            Pharmacy   @relation(fields: [pharmacy_id], references: [id], onDelete: Cascade)
+  category            Category?  @relation(fields: [category_id], references: [id])
+  brand               Brand?     @relation(fields: [brand_id], references: [id])
+  approver            Profile?   @relation("ProductApprovedBy", fields: [approved_by], references: [id])
+  variant_options     VariantOption[]
+  variant_combinations VariantCombination[]
+  cart_items          CartItem[]
+  order_items         OrderItem[]
+  reviews             Review[]
+  wishlist_items      WishlistItem[]
+  featured_payment    FeaturedProductPayment? @relation("ProductFeatured")
+  access_log          FeaturedProductAccess[] @relation("ProductAccessLog")
+
+  @@index([pharmacy_id])
+  @@index([category_id])
+  @@index([name])
+  @@map("products")
+}
+
+// 6. Variants
+model VariantOption {
+  id              String    @id @default(uuid()) @db.Uuid
+  product_id      String    @db.Uuid
+  option_name     String
+  option_position Int
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @default(now()) @db.Timestamptz
+
+  product         Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  values          VariantValue[]
+
+  @@map("variant_options")
+}
+
+model VariantValue {
+  id                String    @id @default(uuid()) @db.Uuid
+  variant_option_id String    @db.Uuid
+  value_name        String
+  value_position    Int
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  updated_at        DateTime  @default(now()) @db.Timestamptz
+
+  variant_option    VariantOption @relation(fields: [variant_option_id], references: [id], onDelete: Cascade)
+  combinations      VariantCombinationValue[]
+
+  @@map("variant_values")
+}
+
+model VariantCombination {
+  id              String    @id @default(uuid()) @db.Uuid
+  product_id      String    @db.Uuid
+  sku             String    @unique
+  price           Decimal   @db.Decimal(10, 2)
+  stock_quantity  Int       @default(0)
+  image_url       String?
+  is_active       Boolean   @default(true)
+  cart_additions  Int       @default(0)
+  purchases       Int       @default(0)
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @default(now()) @db.Timestamptz
+
+  product         Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  values          VariantCombinationValue[]
+  cart_items      CartItem[]
+  order_items     OrderItem[]
+
+  @@map("variant_combinations")
+}
+
+model VariantCombinationValue {
+  variant_combination_id String @db.Uuid
+  variant_value_id       String @db.Uuid
+  created_at             DateTime @default(now()) @db.Timestamptz
+
+  combination            VariantCombination @relation(fields: [variant_combination_id], references: [id], onDelete: Cascade)
+  value                  VariantValue       @relation(fields: [variant_value_id], references: [id], onDelete: Cascade)
+
+  @@id([variant_combination_id, variant_value_id])
+  @@map("variant_combination_values")
+}
+
+// 7. Carts
+model Cart {
+  id         String    @id @default(uuid()) @db.Uuid
+  user_id    String    @unique @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  profile    Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  items      CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id                     String    @id @default(uuid()) @db.Uuid
+  cart_id                String    @db.Uuid
+  product_id             String    @db.Uuid
+  variant_combination_id String?   @db.Uuid
+  quantity               Int       @default(1)
+  created_at             DateTime  @default(now()) @db.Timestamptz
+  updated_at             DateTime  @default(now()) @db.Timestamptz
+
+  cart                   Cart      @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  product                Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  variant_combination    VariantCombination? @relation(fields: [variant_combination_id], references: [id], onDelete: Cascade)
+
+  @@unique([cart_id, product_id, variant_combination_id])
+  @@map("cart_items")
+}
+
+// 8. Addresses
+model Address {
+  id            String    @id @default(uuid()) @db.Uuid
+  user_id       String    @db.Uuid
+  full_name     String
+  phone_number  String
+  address_line1 String
+  address_line2 String?
+  city          String
+  state         String?
+  postal_code   String?
+  country       String    @default("Ethiopia")
+  is_default    Boolean   @default(false)
+  type          String    @default("shipping")
+  created_at    DateTime  @default(now()) @db.Timestamptz
+  updated_at    DateTime  @default(now()) @db.Timestamptz
+
+  profile       Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  orders        Order[]
+
+  @@map("addresses")
+}
+
+// 9. Orders
+model Order {
+  id                     String    @id @default(uuid()) @db.Uuid
+  order_number           String    @unique
+  user_id                String?   @db.Uuid
+  address_id             String?   @db.Uuid
+  shipping_address       Json?
+  subtotal               Decimal   @default(0) @db.Decimal(10, 2)
+  shipping_cost          Decimal   @default(0) @db.Decimal(10, 2)
+  tax_amount             Decimal   @default(0) @db.Decimal(10, 2)
+  discount_amount        Decimal   @default(0) @db.Decimal(10, 2)
+  total_amount           Decimal   @db.Decimal(10, 2)
+  payment_method         String?
+  payment_status         String    @default("pending")
+  order_status           String    @default("pending")
+  notes                  String?
+  admin_notes            String?
+  estimated_delivery_date DateTime? @db.Date
+  tracking_number        String?
+  carrier                String?
+  updated_by             String?   @db.Uuid
+  delivered_at           DateTime? @db.Timestamptz
+  cancelled_at           DateTime? @db.Timestamptz
+  cancellation_reason    String?
+  paid_at                DateTime? @db.Timestamptz
+  created_at             DateTime  @default(now()) @db.Timestamptz
+  updated_at             DateTime  @default(now()) @db.Timestamptz
+
+  profile                Profile?  @relation("ProfileToOrder", fields: [user_id], references: [id], onDelete: Cascade)
+  address                Address?  @relation(fields: [address_id], references: [id], onDelete: SetNull)
+  updater                Profile?  @relation("OrderUpdatedBy", fields: [updated_by], references: [id])
+  items                  OrderItem[]
+  payment                Payment?
+  status_history         OrderStatusHistory[]
+  analytics              Analytics[]
+
+  @@index([user_id])
+  @@index([order_number])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                     String    @id @default(uuid()) @db.Uuid
+  order_id               String    @db.Uuid
+  product_id             String?   @db.Uuid
+  pharmacy_id            String?   @db.Uuid @map("seller_id")
+  variant_combination_id String?   @db.Uuid
+  quantity               Int
+  price_at_purchase      Decimal   @db.Decimal(10, 2)
+  status                 String    @default("pending")
+  created_at             DateTime  @default(now()) @db.Timestamptz
+  updated_at             DateTime  @default(now()) @db.Timestamptz
+
+  order                  Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product                Product?  @relation(fields: [product_id], references: [id], onDelete: SetNull)
+  pharmacy               Pharmacy? @relation(fields: [pharmacy_id], references: [id], onDelete: SetNull)
+  variant_combination    VariantCombination? @relation(fields: [variant_combination_id], references: [id], onDelete: SetNull)
+
+  @@map("order_items")
+}
+
+// 10. Payments
+model Payment {
+  id              String    @id @default(uuid()) @db.Uuid
+  order_id        String?   @unique @db.Uuid
+  transaction_id  String?   @unique
+  payment_method  String?
+  amount          Decimal   @db.Decimal(10, 2)
+  currency        String    @default("ETB")
+  status          String    @default("pending")
+  chapa_tx_ref    String?   @unique
+  chapa_response  Json?
+  payment_data    Json?
+  paid_at         DateTime? @db.Timestamptz
+  refunded_at     DateTime? @db.Timestamptz
+  refund_reason   String?
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @default(now()) @db.Timestamptz
+
+  order                       Order?     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  featured_product_payments   FeaturedProductPayment[] @relation("PaymentFeaturedProduct")
+  pharmacy_subscriptions      PharmacySubscription[] @relation("PaymentPharmacySubscription")
+
+  @@map("payments")
+}
+
+// 11. Reviews
+model Review {
+  id         String    @id @default(uuid()) @db.Uuid
+  product_id String    @db.Uuid
+  user_id    String    @db.Uuid
+  rating     Int
+  comment    String?
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  product    Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  profile    Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, user_id])
+  @@map("reviews")
+}
+
+// 12. Wishlists
+model Wishlist {
+  id         String    @id @default(uuid()) @db.Uuid
+  user_id    String    @unique @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  profile    Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  items      WishlistItem[]
+
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id         String    @id @default(uuid()) @db.Uuid
+  wishlist_id String   @db.Uuid
+  product_id String    @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz
+
+  wishlist   Wishlist  @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
+  product    Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([wishlist_id, product_id])
+  @@map("wishlist_items")
+}
+
+// 13. Chats
+model Chat {
+  id         String    @id @default(uuid()) @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@map("chats")
+}
+
+model ChatParticipant {
+  chat_id   String   @db.Uuid
+  user_id   String   @db.Uuid
+  joined_at DateTime @default(now()) @db.Timestamptz
+
+  chat      Chat     @relation(fields: [chat_id], references: [id], onDelete: Cascade)
+  profile   Profile  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([chat_id, user_id])
+  @@map("chat_participants")
+}
+
+model Message {
+  id         String    @id @default(uuid()) @db.Uuid
+  chat_id    String    @db.Uuid
+  sender_id  String    @db.Uuid
+  content    String?
+  file_url   String?
+  is_read    Boolean   @default(false)
+  read_at    DateTime? @db.Timestamptz
+  created_at DateTime  @default(now()) @db.Timestamptz
+
+  chat       Chat      @relation(fields: [chat_id], references: [id], onDelete: Cascade)
+  sender     Profile   @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([chat_id])
+  @@map("messages")
+}
+
+// 14. Notifications
+model Notification {
+  id          String    @id @default(uuid()) @db.Uuid
+  user_id     String    @db.Uuid
+  type        String    @default("system")
+  title       String
+  message     String
+  related_id  String?   @db.Uuid
+  related_type String?
+  data        Json?
+  is_read     Boolean   @default(false)
+  read_at     DateTime? @db.Timestamptz
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  updated_at  DateTime  @default(now()) @db.Timestamptz
+
+  profile     Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("notifications")
+}
+
+// 15. Order Status History
+model OrderStatusHistory {
+  id         String    @id @default(uuid()) @db.Uuid
+  order_id   String    @db.Uuid
+  old_status String?
+  new_status String
+  updated_by String?   @db.Uuid
+  notes      String?
+  created_at DateTime  @default(now()) @db.Timestamptz
+
+  order      Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  profile    Profile?  @relation(fields: [updated_by], references: [id])
+
+  @@map("order_status_history")
+}
+
+// 16. Banners
+model Banner {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  image_url   String
+  link_url    String?
+  sort_order  Int       @default(0)
+  is_active   Boolean   @default(true)
+  position    String    @default("home_main")
+  start_date  DateTime? @db.Date
+  end_date    DateTime? @db.Date
+  promotion_id String?  @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  updated_at  DateTime  @default(now()) @db.Timestamptz
+
+  promotion   Promotion? @relation("PromotionBanners", fields: [promotion_id], references: [id])
+
+  @@map("banners")
+}
+
+// 17. Static Pages
+model StaticPage {
+  id               String    @id @default(uuid()) @db.Uuid
+  title            String
+  slug             String    @unique
+  content          String
+  meta_title       String?
+  meta_description String?
+  is_active        Boolean   @default(true)
+  created_at       DateTime  @default(now()) @db.Timestamptz
+  updated_at       DateTime  @default(now()) @db.Timestamptz
+
+  @@map("static_pages")
+}
+
+// 18. System Settings
+model Setting {
+  id         String    @id @default(uuid()) @db.Uuid
+  key        String    @unique
+  value      String?
+  group      String    @default("general")
+  type       String    @default("string")
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  @@map("settings")
+}
+
+// 19. Analytics
+model Analytics {
+  id         String    @id @default(uuid()) @db.Uuid
+  pharmacy_id String    @db.Uuid @map("seller_id")
+  type       String
+  amount     Decimal   @default(0.00) @db.Decimal(10, 2)
+  order_id   String    @db.Uuid
+  date       DateTime  @default(now()) @db.Date
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime  @default(now()) @db.Timestamptz
+
+  pharmacy   Pharmacy  @relation(fields: [pharmacy_id], references: [id], onDelete: Cascade)
+  order      Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@map("analytics")
+}
+
+// 20. Featured Product Payment
+model FeaturedProductPayment {
+  id                    String    @id @default(uuid()) @db.Uuid
+  product_id            String    @db.Uuid
+  pharmacy_id           String    @db.Uuid
+  payment_id            String?   @db.Uuid
+  featured_start_date   DateTime  @default(now()) @db.Timestamptz
+  featured_end_date     DateTime  @db.Timestamptz
+  duration_days         Int       // 30, 90, 180, 365
+  amount                Decimal   @db.Decimal(10, 2)
+  status                String    @default("pending") // pending, active, expired, cancelled
+  auto_renew            Boolean   @default(false)
+  renewal_count         Int       @default(0)
+  notes                 String?
+  created_at            DateTime  @default(now()) @db.Timestamptz
+  updated_at            DateTime  @default(now()) @db.Timestamptz
+
+  product               Product   @relation("ProductFeatured", fields: [product_id], references: [id], onDelete: Cascade)
+  pharmacy              Pharmacy  @relation("PharmacyFeaturedProducts", fields: [pharmacy_id], references: [id], onDelete: Cascade)
+  payment               Payment?  @relation("PaymentFeaturedProduct", fields: [payment_id], references: [id])
+
+  @@unique([product_id]) // One featured payment per product at a time
+  @@index([pharmacy_id])
+  @@index([status])
+  @@index([featured_end_date])
+  @@map("featured_product_payments")
+}
+
+// 21. Pharmacy Subscription
+model PharmacySubscription {
+  id                    String    @id @default(uuid()) @db.Uuid
+  pharmacy_id           String    @unique @db.Uuid
+  payment_id            String?   @db.Uuid
+  subscription_type     String    // monthly, yearly
+  subscription_start_date DateTime @default(now()) @db.Timestamptz
+  subscription_end_date DateTime  @db.Timestamptz
+  amount                Decimal   @db.Decimal(10, 2)
+  status                String    @default("active") // active, expired, cancelled, pending_payment
+  auto_renew            Boolean   @default(false)
+  renewal_count         Int       @default(0)
+  notes                 String?
+  created_at            DateTime  @default(now()) @db.Timestamptz
+  updated_at            DateTime  @default(now()) @db.Timestamptz
+
+  pharmacy              Pharmacy  @relation("PharmacySubscription", fields: [pharmacy_id], references: [id], onDelete: Cascade)
+  payment               Payment?  @relation("PaymentPharmacySubscription", fields: [payment_id], references: [id])
+
+  @@index([status])
+  @@index([subscription_end_date])
+  @@map("pharmacy_subscriptions")
+}
+
+// 22. Feature Product Access Log (for analytics)
+model FeaturedProductAccess {
+  id                    String    @id @default(uuid()) @db.Uuid
+  featured_payment_id   String    @db.Uuid
+  product_id            String    @db.Uuid
+  view_count            Int       @default(0)
+  click_count           Int       @default(0)
+  conversion_count      Int       @default(0)
+  total_revenue         Decimal   @default(0.00) @db.Decimal(10, 2)
+  date                  DateTime  @default(now()) @db.Date
+  created_at            DateTime  @default(now()) @db.Timestamptz
+  updated_at            DateTime  @default(now()) @db.Timestamptz
+
+  featured_payment      FeaturedProductPayment @relation(fields: [featured_payment_id], references: [id], onDelete: Cascade)
+  product               Product   @relation("ProductAccessLog", fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([featured_payment_id, date])
+  @@map("featured_product_access")
+}
+
+// 23. Promotions (Campaign Timelines)
+model Promotion {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  banner_id   String?   @db.Uuid
+  status      String    @default("draft") // draft, active, ended, cancelled
+  start_date  DateTime  @db.Timestamptz
+  end_date    DateTime  @db.Timestamptz
+  created_by  String?   @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz
+  updated_at  DateTime  @default(now()) @db.Timestamptz
+
+  banner      Banner?        @relation("PromotionBanners", fields: [banner_id], references: [id])
+  creator     Profile?       @relation(fields: [created_by], references: [id])
+  offer_products OfferProduct[]
+
+  @@index([status])
+  @@index([start_date, end_date])
+  @@map("promotions")
+}
+
+// 24. Offer Products (Seller Discounts within Promotions)
+model OfferProduct {
+  id             String    @id @default(uuid()) @db.Uuid
+  product_id     String    @db.Uuid
+  promotion_id   String    @db.Uuid
+  pharmacy_id    String    @db.Uuid
+  discount_type  String    @default("percentage") // percentage, fixed
+  discount_value Decimal   @db.Decimal(10, 2)
+  original_price Decimal   @db.Decimal(10, 2)
+  offer_price    Decimal   @db.Decimal(10, 2)
+  max_quantity   Int?
+  is_active      Boolean   @default(true)
+  created_at     DateTime  @default(now()) @db.Timestamptz
+  updated_at     DateTime  @default(now()) @db.Timestamptz
+
+  product        Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  promotion      Promotion @relation(fields: [promotion_id], references: [id], onDelete: Cascade)
+  pharmacy       Pharmacy  @relation(fields: [pharmacy_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, promotion_id])
+  @@index([promotion_id])
+  @@index([pharmacy_id])
+  @@index([product_id])
+  @@map("offer_products")
+}
+
+// ========== PRISMA SCHEMA UPDATES v2 (2026-06) ==========
+
+// 25. Payment Methods
+model PaymentMethod {
+  id                 String    @id @default(uuid()) @db.Uuid
+  user_id            String    @db.Uuid
+  method_type        String    // chapa, telebirr, cbe
+  phone_number       String
+  account_holder_name String?
+  is_default         Boolean   @default(false)
+  is_active          Boolean   @default(true)
+  created_at         DateTime  @default(now()) @db.Timestamptz
+  updated_at         DateTime  @default(now()) @db.Timestamptz
+
+  profile            Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, method_type, phone_number])
+  @@index([user_id])
+  @@map("payment_methods")
+}
+
+// 26. Loyalty Points
+model LoyaltyPoint {
+  id              String    @id @default(uuid()) @db.Uuid
+  user_id         String    @unique @db.Uuid
+  points_balance  Int       @default(0)
+  lifetime_points Int       @default(0)
+  tier            String    @default("bronze")
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @default(now()) @db.Timestamptz
+
+  profile         Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions    LoyaltyTransaction[]
+
+  @@map("loyalty_points")
+}
+
+// 27. Loyalty Transactions
+model LoyaltyTransaction {
+  id             String    @id @default(uuid()) @db.Uuid
+  user_id        String    @db.Uuid
+  points         Int
+  type           String    // earned, redeemed, expired, bonus, adjusted
+  reference_type String?   // order, promotion, redemption, admin
+  reference_id   String?   @db.Uuid
+  description    String?
+  created_at     DateTime  @default(now()) @db.Timestamptz
+
+  profile        Profile       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  loyalty_point  LoyaltyPoint  @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+  @@index([created_at])
+  @@map("loyalty_transactions")
+}
