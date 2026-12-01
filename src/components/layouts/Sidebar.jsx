@@ -149,9 +149,9 @@ const Sidebar = () => {
       {/* Logo/Brand Section */}
       <Box sx={{ px: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', height: { xs: 56, sm: 64 }, borderBottom: 1, borderColor: 'divider' }}>
         {(sidebarOpen || isMobile) ? (
-          <Box component="img" src={darkMode ? "/dark.svg" : "/light.svg"} alt="PharmaNet Logo" sx={{ height: 32, width: '100%', objectFit: 'contain' }} />
+          <Box component="img" src={darkMode ? "/dark.svg" : "/light.svg"} alt="ServiceBook Logo" sx={{ height: 32, width: '100%', objectFit: 'contain' }} />
         ) : (
-          <Box component="img" src="/icon.png" alt="PharmaNet Logo" sx={{ height: 32, width: 32, objectFit: 'contain' }} />
+          <Box component="img" src="/icon.png" alt="ServiceBook Logo" sx={{ height: 32, width: 32, objectFit: 'contain' }} />
         )}
       </Box>
 
@@ -235,7 +235,7 @@ const Sidebar = () => {
             color="text.secondary"
             sx={{ display: 'block', textAlign: 'center' }}
           >
-            PharmaNet Portal v1.1.0
+            ServiceBook Portal v1.1.0
           </Typography>
         </Box>
       )}

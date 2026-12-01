@@ -28,8 +28,8 @@ describe('PageEditor', () => {
     id: 1,
     title: 'About Us',
     content: '<p>This is the about us page content</p>',
-    metaTitle: 'About Us - PharmaNet',
-    metaDescription: 'Learn more about PharmaNet and our mission',
+    metaTitle: 'About Us - ServiceBook',
+    metaDescription: 'Learn more about ServiceBook and our mission',
     isPublished: true,
     updatedAt: '2024-01-15T10:00:00Z'
   };
@@ -53,8 +53,8 @@ describe('PageEditor', () => {
       expect(screen.getByText('Edit Page')).toBeInTheDocument();
       expect(screen.getByLabelText(/page title/i)).toHaveValue('About Us');
       expect(screen.getByTestId('quill-editor')).toHaveValue('<p>This is the about us page content</p>');
-      expect(screen.getByLabelText(/meta title/i)).toHaveValue('About Us - PharmaNet');
-      expect(screen.getByLabelText(/meta description/i)).toHaveValue('Learn more about PharmaNet and our mission');
+      expect(screen.getByLabelText(/meta title/i)).toHaveValue('About Us - ServiceBook');
+      expect(screen.getByLabelText(/meta description/i)).toHaveValue('Learn more about ServiceBook and our mission');
     });
 
     it('should show published status correctly', () => {
@@ -232,8 +232,8 @@ describe('PageEditor', () => {
         expect(cmsService.updatePage).toHaveBeenCalledWith(1, {
           title: 'About Us',
           content: '<p>This is the about us page content</p>',
-          metaTitle: 'About Us - PharmaNet',
-          metaDescription: 'Learn more about PharmaNet and our mission',
+          metaTitle: 'About Us - ServiceBook',
+          metaDescription: 'Learn more about ServiceBook and our mission',
           isPublished: true
         });
       });

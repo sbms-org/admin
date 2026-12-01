@@ -427,7 +427,7 @@ const EmailSettings = () => {
                 value={smtpConfig.fromEmail}
                 onChange={handleSmtpChange}
                 required
-                placeholder="noreply@PharmaNet.com"
+                placeholder="noreply@ServiceBook.com"
                 helperText="Email address that appears as sender"
               />
             </Grid>
@@ -440,7 +440,7 @@ const EmailSettings = () => {
                 value={smtpConfig.fromName}
                 onChange={handleSmtpChange}
                 required
-                placeholder="PharmaNet"
+                placeholder="ServiceBook"
                 helperText="Name that appears as sender"
               />
             </Grid>

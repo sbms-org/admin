@@ -17,12 +17,12 @@ describe('EmailSettings', () => {
         port: 587,
         secure: true,
         username: 'test@example.com',
-        fromEmail: 'noreply@PharmaNet.com',
-        fromName: 'PharmaNet'
+        fromEmail: 'noreply@ServiceBook.com',
+        fromName: 'ServiceBook'
       },
       emailTemplates: {
         welcome: {
-          subject: 'Welcome to PharmaNet',
+          subject: 'Welcome to ServiceBook',
           body: 'Hello {{userName}}, welcome to {{platformName}}!'
         },
         orderConfirmation: {
@@ -92,8 +92,8 @@ describe('EmailSettings', () => {
         expect(screen.getByLabelText(/SMTP Host/i)).toHaveValue('smtp.gmail.com');
         expect(screen.getByLabelText(/SMTP Port/i)).toHaveValue(587);
         expect(screen.getByLabelText(/SMTP Username/i)).toHaveValue('test@example.com');
-        expect(screen.getByLabelText(/From Email/i)).toHaveValue('noreply@PharmaNet.com');
-        expect(screen.getByLabelText(/From Name/i)).toHaveValue('PharmaNet');
+        expect(screen.getByLabelText(/From Email/i)).toHaveValue('noreply@ServiceBook.com');
+        expect(screen.getByLabelText(/From Name/i)).toHaveValue('ServiceBook');
       });
     });
 
@@ -221,7 +221,7 @@ describe('EmailSettings', () => {
 
       await waitFor(() => {
         const subjectInput = screen.getByLabelText(/Subject/i);
-        expect(subjectInput).toHaveValue('Welcome to PharmaNet');
+        expect(subjectInput).toHaveValue('Welcome to ServiceBook');
       });
     });
 

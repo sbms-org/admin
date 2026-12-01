@@ -22,7 +22,7 @@ const STORE_LIFE_ID = "872e3734-0abc-47d9-9cd3-f7b00cb253df";
 
 async function main() {
   console.log(
-    "--- Starting Ultra Comprehensive PharmaNet Seeding (UUID Version) ---",
+    "--- Starting Ultra Comprehensive ServiceBook Seeding (UUID Version) ---",
   );
 
   // 1. CLEAR COLLECTIONS (Reverse Order)
@@ -59,8 +59,8 @@ async function main() {
   console.log("Seeding settings...");
   await prisma.setting.createMany({
     data: [
-      { key: "site_name", value: "PharmaNet PharmaNet", group: "general" },
-      { key: "contact_email", value: "admin@PharmaNet.com", group: "general" },
+      { key: "site_name", value: "ServiceBook ServiceBook", group: "general" },
+      { key: "contact_email", value: "admin@ServiceBook.com", group: "general" },
       { key: "currency", value: "ETB", group: "general" },
       { key: "commission_rate", value: "12.0", group: "fees" },
       { key: "allow_guest_checkout", value: "false", group: "checkout" },

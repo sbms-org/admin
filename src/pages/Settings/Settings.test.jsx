@@ -13,7 +13,7 @@ describe('Settings Page', () => {
     settingsService.getSettings.mockResolvedValue({
       success: true,
       data: {
-        platformName: 'PharmaNet',
+        platformName: 'ServiceBook',
         paymentGateway: 'chapa',
         platformCommissionRate: 10
       }

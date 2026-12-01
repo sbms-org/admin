@@ -18,7 +18,7 @@ describe('validators', () => {
   describe('loginSchema', () => {
     it('should validate correct login data', async () => {
       const validData = {
-        email: 'admin@PharmaNet.com',
+        email: 'admin@ServiceBook.com',
         password: 'password123'
       };
       await expect(loginSchema.validate(validData)).resolves.toEqual(validData);
@@ -42,7 +42,7 @@ describe('validators', () => {
 
     it('should reject short password', async () => {
       const invalidData = {
-        email: 'admin@PharmaNet.com',
+        email: 'admin@ServiceBook.com',
         password: '12345'
       };
       await expect(loginSchema.validate(invalidData)).rejects.toThrow('Password must be at least 6 characters');
@@ -50,7 +50,7 @@ describe('validators', () => {
 
     it('should reject missing password', async () => {
       const invalidData = {
-        email: 'admin@PharmaNet.com',
+        email: 'admin@ServiceBook.com',
         password: ''
       };
       await expect(loginSchema.validate(invalidData)).rejects.toThrow();
@@ -263,8 +263,8 @@ describe('validators', () => {
   describe('generalSettingsSchema', () => {
     it('should validate correct settings', async () => {
       const validData = {
-        platformName: 'PharmaNet',
-        contactEmail: 'contact@PharmaNet.com',
+        platformName: 'ServiceBook',
+        contactEmail: 'contact@ServiceBook.com',
         contactPhone: '+251911234567',
         timezone: 'Africa/Addis_Ababa',
         currency: 'ETB',
@@ -276,7 +276,7 @@ describe('validators', () => {
     it('should reject missing platform name', async () => {
       const invalidData = {
         platformName: '',
-        contactEmail: 'contact@PharmaNet.com',
+        contactEmail: 'contact@ServiceBook.com',
         contactPhone: '+251911234567',
         timezone: 'Africa/Addis_Ababa',
         currency: 'ETB',
@@ -322,8 +322,8 @@ describe('validators', () => {
         smtpPort: 587,
         smtpUser: 'user@gmail.com',
         smtpPassword: 'password',
-        fromEmail: 'noreply@PharmaNet.com',
-        fromName: 'PharmaNet'
+        fromEmail: 'noreply@ServiceBook.com',
+        fromName: 'ServiceBook'
       };
       await expect(emailSettingsSchema.validate(validData)).resolves.toEqual(validData);
     });
@@ -335,7 +335,7 @@ describe('validators', () => {
         smtpUser: 'user@gmail.com',
         smtpPassword: 'password',
         fromEmail: 'invalid',
-        fromName: 'PharmaNet'
+        fromName: 'ServiceBook'
       };
       await expect(emailSettingsSchema.validate(invalidData)).rejects.toThrow('Invalid email');
     });
