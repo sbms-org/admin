@@ -13,9 +13,9 @@ describe('GeneralSettings', () => {
   const mockSettings = {
     success: true,
     data: {
-      platformName: 'PharmaNet',
+      platformName: 'ServiceBook',
       logoUrl: 'https://example.com/logo.png',
-      contactEmail: 'contact@PharmaNet.com',
+      contactEmail: 'contact@ServiceBook.com',
       contactPhone: '+251911234567',
       contactAddress: '123 Main St, Addis Ababa',
       timezone: 'Africa/Addis_Ababa',
@@ -39,10 +39,10 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
-    expect(screen.getByDisplayValue('contact@PharmaNet.com')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('contact@ServiceBook.com')).toBeInTheDocument();
     expect(screen.getByDisplayValue('+251911234567')).toBeInTheDocument();
     expect(screen.getByDisplayValue('123 Main St, Addis Ababa')).toBeInTheDocument();
   });
@@ -51,7 +51,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const platformNameInput = screen.getByLabelText(/platform name/i);
@@ -64,7 +64,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     // Clear platform name
@@ -83,7 +83,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const emailInput = screen.getByLabelText(/contact email/i);
@@ -101,7 +101,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const file = new File(['logo'], 'logo.png', { type: 'image/png' });
@@ -124,7 +124,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const file = new File(['content'], 'document.pdf', { type: 'application/pdf' });
@@ -146,7 +146,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     // Create a file larger than 2MB
@@ -169,7 +169,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const platformNameInput = screen.getByLabelText(/platform name/i);
@@ -192,7 +192,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const saveButton = screen.getByRole('button', { name: /save settings/i });
@@ -207,7 +207,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const platformNameInput = screen.getByLabelText(/platform name/i);
@@ -226,7 +226,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const timezoneSelect = screen.getByLabelText(/timezone/i);
@@ -237,7 +237,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const currencySelect = screen.getByLabelText(/currency/i);
@@ -248,7 +248,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const languageSelect = screen.getByLabelText(/language/i);
@@ -269,7 +269,7 @@ describe('GeneralSettings', () => {
     render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const saveButton = screen.getByRole('button', { name: /save settings/i });
@@ -287,7 +287,7 @@ describe('GeneralSettings', () => {
     const { container } = render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const timezoneInput = container.querySelector('input[name="timezone"]');
@@ -300,7 +300,7 @@ describe('GeneralSettings', () => {
     const { container } = render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const currencyInput = container.querySelector('input[name="currency"]');
@@ -313,7 +313,7 @@ describe('GeneralSettings', () => {
     const { container } = render(<GeneralSettings />);
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('PharmaNet')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ServiceBook')).toBeInTheDocument();
     });
 
     const languageInput = container.querySelector('input[name="language"]');

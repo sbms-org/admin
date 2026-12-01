@@ -73,7 +73,7 @@ describe('Header Component', () => {
 
   it('renders header with logo', () => {
     renderHeader();
-    expect(screen.getByText('PharmaNet')).toBeInTheDocument();
+    expect(screen.getByText('ServiceBook')).toBeInTheDocument();
   });
 
   it('renders menu toggle button', () => {

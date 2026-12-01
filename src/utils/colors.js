@@ -1,5 +1,5 @@
 /**
- * Color Constants for PharmaNet Portal v1.0.0
+ * Color Constants for ServiceBook Portal v1.0.0
  * 
  * This file contains all color constants used throughout the application.
  * Colors are organized by category for easy reference and maintenance.

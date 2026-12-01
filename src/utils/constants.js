@@ -1,6 +1,6 @@
 /**
  * Application Constants
- * Centralized constants for the PharmaNet Portal v1.0.0
+ * Centralized constants for the ServiceBook Portal v1.0.0
  */
 
 // User Roles

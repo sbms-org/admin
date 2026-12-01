@@ -35,7 +35,7 @@ export const store = configureStore({
       }
     }),
   devTools: process.env.NODE_ENV !== 'production' && {
-    name: 'PharmaNet Portal v1.0.0',
+    name: 'ServiceBook Portal v1.0.0',
     trace: true,
     traceLimit: 25,
     maxAge: 50,

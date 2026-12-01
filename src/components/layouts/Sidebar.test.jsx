@@ -67,7 +67,7 @@ describe('Sidebar Component', () => {
   it('renders the sidebar with logo and brand name', () => {
     renderWithProviders(<Sidebar />);
 
-    expect(screen.getByText('PharmaNet')).toBeInTheDocument();
+    expect(screen.getByText('ServiceBook')).toBeInTheDocument();
   });
 
   it('renders all navigation menu items', () => {
@@ -116,7 +116,7 @@ describe('Sidebar Component', () => {
   it('renders footer with version information when sidebar is open', () => {
     renderWithProviders(<Sidebar />);
 
-    expect(screen.getByText('PharmaNet Portal v1.0.0')).toBeInTheDocument();
+    expect(screen.getByText('ServiceBook Portal v1.0.0')).toBeInTheDocument();
   });
 
   it('collapses sidebar when sidebarOpen is false', () => {
@@ -160,7 +160,7 @@ describe('Sidebar Component', () => {
     renderWithProviders(<Sidebar />, { store });
 
     // Footer should not be visible when collapsed
-    expect(screen.queryByText('PharmaNet Portal v1.0.0')).not.toBeInTheDocument();
+    expect(screen.queryByText('ServiceBook Portal v1.0.0')).not.toBeInTheDocument();
   });
 
   it('applies smooth transition when toggling sidebar', () => {

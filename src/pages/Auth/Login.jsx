@@ -75,7 +75,7 @@ const Login = () => {
         <Box
           component="img"
           src="/light.svg"
-          alt="PharmaNet Logo"
+          alt="ServiceBook Logo"
           sx={{
             height: 60,
             width: 'auto',
