@@ -45,7 +45,7 @@ export const formatDate = (date, formatStr = 'MMM dd, yyyy') => {
   if (!date) return '';
   try {
     return format(new Date(date), formatStr);
-  } catch (error) {
+  } catch {
     return '';
   }
 };
@@ -59,7 +59,7 @@ export const formatDateTime = (date) => {
   if (!date) return '';
   try {
     return format(new Date(date), 'MMM dd, yyyy HH:mm');
-  } catch (error) {
+  } catch {
     return '';
   }
 };

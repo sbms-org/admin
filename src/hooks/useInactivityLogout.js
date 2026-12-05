@@ -3,6 +3,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../store/authSlice';
 import toast from 'react-hot-toast';
 
+// Inactivity timeout: 30 minutes (in milliseconds)
+const INACTIVITY_TIMEOUT = 30 * 60 * 1000;
+
+// Warning timeout: 28 minutes (show warning 2 minutes before logout)
+const WARNING_TIMEOUT = 28 * 60 * 1000;
+
 /**
  * Custom hook for auto-logout on user inactivity
  * Logs out user after 30 minutes of inactivity
@@ -12,12 +18,6 @@ export const useInactivityLogout = () => {
   const { isAuthenticated } = useSelector(state => state.auth);
   const timeoutRef = useRef(null);
   const warningTimeoutRef = useRef(null);
-  
-  // Inactivity timeout: 30 minutes (in milliseconds)
-  const INACTIVITY_TIMEOUT = 30 * 60 * 1000; // 30 minutes
-  
-  // Warning timeout: 28 minutes (show warning 2 minutes before logout)
-  const WARNING_TIMEOUT = 28 * 60 * 1000; // 28 minutes
 
   /**
    * Show warning toast before auto-logout

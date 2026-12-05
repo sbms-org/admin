@@ -5,33 +5,15 @@ export default defineConfig({
   plugins: [react()],
   optimizeDeps: {
     include: [
-      'react', 
-      'react-dom', 
+      'react',
+      'react-dom',
       'react-router-dom',
       '@mui/material',
       '@mui/icons-material',
       '@emotion/react',
       '@emotion/styled',
-      'recharts',
-      'recharts/es6/chart/LineChart',
-      'recharts/es6/chart/BarChart',
-      'recharts/es6/chart/PieChart',
-      'recharts/es6/chart/AreaChart',
-      'recharts/es6/cartesian/Line',
-      'recharts/es6/cartesian/Bar',
-      'recharts/es6/polar/Pie',
-      'recharts/es6/cartesian/Area',
-      'recharts/es6/cartesian/XAxis',
-      'recharts/es6/cartesian/YAxis',
-      'recharts/es6/cartesian/CartesianGrid',
-      'recharts/es6/component/Tooltip',
-      'recharts/es6/component/Legend',
-      'recharts/es6/component/ResponsiveContainer',
-      'axios',
-      'react-hook-form',
-      'yup'
+      'axios'
     ],
-    exclude: [],
     esbuildOptions: {
       target: 'es2020',
       define: {
@@ -50,7 +32,7 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-mui': ['@mui/material', '@mui/icons-material', '@emotion/react', '@emotion/styled'],
-          'vendor-recharts': ['recharts'] // Dedicated chunk for Recharts
+          'vendor-charts': ['recharts']
         }
       }
     }
@@ -65,6 +47,12 @@ export default defineConfig({
       usePolling: true,
       interval: 1000
     },
-    hmr: true
+    hmr: true,
+    proxy: {
+      '/api': {
+        target: process.env.VITE_API_PROXY || 'http://localhost:3000',
+        changeOrigin: true
+      }
+    }
   }
 })

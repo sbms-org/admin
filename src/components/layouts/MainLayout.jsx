@@ -36,8 +36,6 @@ const MainLayout = () => {
   
   // Responsive breakpoints
   const isMobile = useMediaQuery(theme.breakpoints.down('sm')); // < 600px
-  const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md')); // 600-959px
-  const isDesktop = useMediaQuery(theme.breakpoints.up('md')); // >= 960px
 
   // Handle backdrop click on mobile
   const handleBackdropClick = () => {

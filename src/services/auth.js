@@ -1,91 +1,128 @@
-import { supabase } from "./supabase";
+import { del, get, patch, post } from './apiClient';
+import { clearSession, getAccessToken, getDeviceId, setAccessToken } from './session';
 
 /**
- * Authentication Service using Supabase
+ * SBMS authentication service.
+ *
+ * All calls go to `/api/v1/auth`. The API sets the refresh token as an
+ * HttpOnly cookie for web clients; only the access token is stored here.
  */
 export const authService = {
-  /**
-   * Login to Supabase Auth
-   */
-  login: async (credentials) => {
-    const { email, password } = credentials;
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
+  async login({ identifier, password, remember = true }) {
+    const data = await post('/auth/login', {
+      identifier,
       password,
+      device_id: getDeviceId(),
     });
+    setAccessToken(data.access_token, remember);
+    return data;
+  },
 
-    if (error) throw error;
+  async register(payload) {
+    return post('/auth/register', payload);
+  },
 
-    // Fetch user profile to verify role
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .single();
+  async sendOtp({ destination, channel, purpose = 'login' }) {
+    return post('/auth/otp/send', { destination, channel, purpose });
+  },
 
-    if (profileError) throw profileError;
+  async verifyOtp({ challengeId, code, remember = true }) {
+    const data = await post('/auth/otp/verify', {
+      challenge_id: challengeId,
+      code,
+      device_id: getDeviceId(),
+    });
+    setAccessToken(data.access_token, remember);
+    return data;
+  },
 
-    if (profile.role !== "admin") {
-      await supabase.auth.signOut();
-      throw new Error("Unauthorized. Access restricted to administrators only.");
+  async completeMfa({ challengeId, code, remember = true }) {
+    const data = await post('/auth/mfa/challenge', {
+      mfa_challenge_id: challengeId,
+      code,
+      device_id: getDeviceId(),
+    });
+    setAccessToken(data.access_token, remember);
+    return data;
+  },
+
+  async me() {
+    if (!getAccessToken()) return null;
+    return get('/auth/me');
+  },
+
+  async refresh() {
+    const data = await post('/auth/refresh', {}, { headers: { 'X-Device-ID': getDeviceId() } });
+    if (data?.access_token) setAccessToken(data.access_token, true);
+    return data;
+  },
+
+  async updateMe(updates) {
+    return patch('/auth/me', updates);
+  },
+
+  async logout() {
+    try {
+      await post('/auth/logout');
+    } finally {
+      clearSession();
     }
-
-    return { user: data.user, profile };
   },
 
-  /**
-   * Log out from Supabase Auth
-   */
-  logout: async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-  },
-
-  /**
-   * Request password reset email
-   */
-  forgotPassword: async (email) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
-    if (error) throw error;
-  },
-
-  /**
-   * Update or reset user password
-   */
-  resetPassword: async (token, password) => {
-    // In Supabase, resetPassword uses updated session or can be done after sign in with OTP
-    // Assuming we're calling update with new password
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) throw error;
-  },
-
-  /**
-   * Get current user session/profile
-   */
-  verifyToken: async () => {
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-    if (error) throw error;
-
-    if (user) {
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError) throw profileError;
-
-      if (profile.role !== "admin") {
-        await supabase.auth.signOut();
-        return null;
-      }
-
-      return { user, profile };
+  async logoutAll() {
+    try {
+      await post('/auth/logout-all');
+    } finally {
+      clearSession();
     }
+  },
 
-    return null;
+  async switchRole(role) {
+    const data = await post('/auth/role', { role });
+    setAccessToken(data.access_token, true);
+    return data;
+  },
+
+  async sessions() {
+    return get('/auth/sessions');
+  },
+
+  async revokeSession(sessionId) {
+    return del(`/auth/sessions/${sessionId}`);
+  },
+
+  async forgotPassword(destination) {
+    return post('/auth/password/forgot', { destination });
+  },
+
+  async resetPassword({ destination, challengeId, code, newPassword }) {
+    return post('/auth/password/reset', {
+      destination,
+      otp_challenge_id: challengeId,
+      code,
+      new_password: newPassword,
+    });
+  },
+
+  async requestEmailChange(email) {
+    return post('/auth/me/email/change', { email });
+  },
+
+  async verifyEmailChange({ challengeId, code }) {
+    return post('/auth/me/email/verify', { challenge_id: challengeId, code });
+  },
+
+  async enrollMfa() {
+    return post('/auth/mfa/enrol');
+  },
+
+  async verifyMfa(code) {
+    return post('/auth/mfa/verify', { code });
+  },
+
+  async disableMfa({ password, code }) {
+    return post('/auth/mfa/disable', { password, code });
   },
 };
+
+export default authService;

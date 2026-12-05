@@ -1,6 +1,5 @@
 import React from 'react';
 import { Box, Typography, Button, Container } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
 import { ErrorOutline as ErrorOutlineIcon, Refresh as RefreshIcon, Home as HomeIcon } from '@mui/icons-material';
 
 class ErrorBoundary extends React.Component {
@@ -9,7 +8,7 @@ class ErrorBoundary extends React.Component {
     this.state = { hasError: false, error: null };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(_error) {
     return { hasError: true };
   }
 
@@ -36,17 +35,13 @@ class ErrorBoundary extends React.Component {
     const message = error.message || '';
     
     if (message.includes('Invalid time value')) {
-      return 'Unable to process date/time. Please check your subscription details.';
+      return 'Unable to process that date or time. Please review the value and try again.';
     }
-    
+
     if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
-      return 'Unable to connect to the server. Please check your internet connection.';
+      return 'Unable to connect to the API. Please check your connection and try again.';
     }
-    
-    if (message.includes('payment') || message.includes('chapa')) {
-      return 'Payment processing failed. Please try again.';
-    }
-    
+
     return 'Something went wrong. Please try again.';
   };
 

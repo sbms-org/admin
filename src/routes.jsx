@@ -1,89 +1,50 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import RoleRoute from './components/common/RoleRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
-
-// Layouts - Eagerly loaded as they're needed immediately
 import MainLayout from './components/layouts/MainLayout';
 import AuthLayout from './components/layouts/AuthLayout';
+import { PERMISSIONS } from './utils/constants';
 
-/**
- * Lazy-loaded Page Components
- * 
- * All pages are lazy-loaded using React.lazy() for optimal code splitting.
- * This reduces the initial bundle size and improves application load time.
- * Each page is loaded on-demand when the user navigates to that route.
- */
+const Login = lazy(() => import('./pages/auth/Login'));
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 
-// Auth Pages
-const Login = lazy(() => import('./pages/Auth/Login'));
-const ForgotPassword = lazy(() => import('./pages/Auth/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/Auth/ResetPassword'));
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const Verifications = lazy(() => import('./pages/admin/Verifications'));
+const Issues = lazy(() => import('./pages/admin/Issues'));
+const IssueDetail = lazy(() => import('./pages/admin/IssueDetail'));
+const Trust = lazy(() => import('./pages/admin/Trust'));
+const Reports = lazy(() => import('./pages/admin/Reports'));
+const ActivityLog = lazy(() => import('./pages/admin/ActivityLog'));
+const Users = lazy(() => import('./pages/admin/Users'));
+const Categories = lazy(() => import('./pages/admin/Categories'));
+const MeetingPlaces = lazy(() => import('./pages/admin/MeetingPlaces'));
+const PlatformSettings = lazy(() => import('./pages/admin/PlatformSettings'));
+const FeatureFlags = lazy(() => import('./pages/admin/FeatureFlags'));
+const NotificationTemplates = lazy(() => import('./pages/admin/NotificationTemplates'));
+const Localization = lazy(() => import('./pages/admin/Localization'));
+const Settings = lazy(() => import('./pages/admin/Settings'));
+const Forbidden = lazy(() => import('./pages/admin/Forbidden'));
+const NotFound = lazy(() => import('./pages/admin/NotFound'));
 
-// Dashboard Pages
-const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
-const Users = lazy(() => import('./pages/Users/Users'));
-const Categories = lazy(() => import('./pages/Categories/Categories'));
-const Products = lazy(() => import('./pages/Products/Products'));
-const Orders = lazy(() => import('./pages/Orders/Orders'));
-const Payments = lazy(() => import('./pages/Payments/Payments'));
-const CMS = lazy(() => import('./pages/CMS/CMS'));
-const Reports = lazy(() => import('./pages/Reports/Reports'));
-const ProductAnalytics = lazy(() => import('./pages/Products/ProductAnalytics'));
-const Settings = lazy(() => import('./pages/Settings/Settings'));
-
-// Featured Products & Subscriptions Pages
-const AdminFeaturedProducts = lazy(() => import('./pages/Dashboard/AdminFeaturedProducts'));
-const AdminPharmacySubscriptions = lazy(() => import('./pages/Dashboard/AdminPharmacySubscriptions'));
-
-// Promotions
-const Promotions = lazy(() => import('./pages/Promotions/Promotions'));
-
-// CMS Components
-const Banners = lazy(() => import('./components/cms/Banners'));
-const StaticPages = lazy(() => import('./components/cms/StaticPages'));
-
-// Notifications
-const Notifications = lazy(() => import('./pages/Notifications/Notifications'));
-
-// Error Pages
-const NotFound = lazy(() => import('./pages/NotFound/NotFound'));
-
-/**
- * Suspense Wrapper Component
- * 
- * Wraps lazy-loaded components with React Suspense to handle loading states.
- * Shows a full-screen loading spinner while the component is being loaded.
- * 
- * @param {Object} props - Component props
- * @param {React.ReactNode} props.children - The lazy-loaded component to wrap
- */
-const SuspenseWrapper = ({ children }) => (
-  <Suspense fallback={<LoadingSpinner fullScreen message="Loading..." />}>
-    {children}
-  </Suspense>
+const wrap = (element) => (
+  <Suspense fallback={<LoadingSpinner fullScreen message="Loading…" />}>{element}</Suspense>
 );
 
-/**
- * Application Router Configuration
- * 
- * Uses React Router v6 with createBrowserRouter for optimal performance.
- * All page components are lazy-loaded for code splitting and better performance.
- * 
- * Route Structure:
- * - Protected routes (/) - Requires authentication, uses MainLayout
- *   - Dashboard, Users, Categories, Products, Orders, Payments, CMS, Reports, Settings
- * - Auth routes (/auth) - Public routes, uses AuthLayout
- *   - Login, Forgot Password, Reset Password
- * - Catch-all route (*) - Shows 404 Not Found page
- * 
- * Benefits of Lazy Loading:
- * - Reduced initial bundle size
- * - Faster initial page load
- * - Components loaded on-demand
- * - Better performance for users
- */
+const consoleRoute = (element, permission) => (
+  <RoleRoute roles={['support_agent', 'administrator']} permission={permission}>
+    {wrap(element)}
+  </RoleRoute>
+);
+
+const adminRoute = (element, permission) => (
+  <RoleRoute roles={['administrator']} permission={permission}>
+    {wrap(element)}
+  </RoleRoute>
+);
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -93,93 +54,38 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { 
-        index: true, 
-        element: <SuspenseWrapper><Dashboard /></SuspenseWrapper> 
-      },
-      { 
-        path: 'users', 
-        element: <SuspenseWrapper><Users /></SuspenseWrapper> 
-      },
-      { 
-        path: 'categories', 
-        element: <SuspenseWrapper><Categories /></SuspenseWrapper> 
-      },
-      { 
-        path: 'products', 
-        element: <SuspenseWrapper><Products /></SuspenseWrapper> 
-      },
-      { 
-        path: 'products/:id/analytics', 
-        element: <SuspenseWrapper><ProductAnalytics /></SuspenseWrapper> 
-      },
-      { 
-        path: 'orders', 
-        element: <SuspenseWrapper><Orders /></SuspenseWrapper> 
-      },
-      { 
-        path: 'payments', 
-        element: <SuspenseWrapper><Payments /></SuspenseWrapper> 
-      },
-      { 
-        path: 'cms', 
-        element: <SuspenseWrapper><CMS /></SuspenseWrapper>,
-        children: [
-          { index: true, element: <Navigate to="banners" replace /> },
-          { path: 'banners', element: <Banners /> },
-          { path: 'pages', element: <StaticPages /> }
-        ]
-      },
-      { 
-        path: 'reports', 
-        element: <SuspenseWrapper><Reports /></SuspenseWrapper> 
-      },
-      { 
-        path: 'settings', 
-        element: <SuspenseWrapper><Settings /></SuspenseWrapper> 
-      },
-      {
-        path: 'featured-products',
-        element: <SuspenseWrapper><AdminFeaturedProducts /></SuspenseWrapper>
-      },
-      {
-        path: 'subscriptions',
-        element: <SuspenseWrapper><AdminPharmacySubscriptions /></SuspenseWrapper>
-      },
-      {
-        path: 'promotions',
-        element: <SuspenseWrapper><Promotions /></SuspenseWrapper>
-      },
-      {
-        path: 'notifications',
-        element: <SuspenseWrapper><Notifications /></SuspenseWrapper>
-      }
-    ]
+      { index: true, element: consoleRoute(<Dashboard />, PERMISSIONS.VIEW_PLATFORM_REPORTS) },
+      { path: 'verifications', element: consoleRoute(<Verifications />, PERMISSIONS.VERIFY_PROVIDERS) },
+      { path: 'issues', element: consoleRoute(<Issues />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
+      { path: 'issues/:id', element: consoleRoute(<IssueDetail />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
+      { path: 'trust', element: consoleRoute(<Trust />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
+      { path: 'reports', element: consoleRoute(<Reports />, PERMISSIONS.VIEW_PLATFORM_REPORTS) },
+      { path: 'activity', element: consoleRoute(<ActivityLog />, PERMISSIONS.VIEW_ACTIVITY_LOG) },
+
+      { path: 'users', element: adminRoute(<Users />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'categories', element: adminRoute(<Categories />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'places', element: adminRoute(<MeetingPlaces />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'platform-settings', element: adminRoute(<PlatformSettings />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'flags', element: adminRoute(<FeatureFlags />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'templates', element: adminRoute(<NotificationTemplates />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'localization', element: adminRoute(<Localization />, PERMISSIONS.CONFIGURE_PLATFORM) },
+
+      { path: 'settings', element: wrap(<Settings />) },
+      { path: 'forbidden', element: wrap(<Forbidden />) },
+      { path: '*', element: wrap(<NotFound />) },
+    ],
   },
   {
     path: '/auth',
     element: <AuthLayout />,
     children: [
-      { 
-        index: true, 
-        element: <Navigate to="/auth/login" replace /> 
-      },
-      { 
-        path: 'login', 
-        element: <SuspenseWrapper><Login /></SuspenseWrapper> 
-      },
-      { 
-        path: 'forgot-password', 
-        element: <SuspenseWrapper><ForgotPassword /></SuspenseWrapper> 
-      },
-      { 
-        path: 'reset-password', 
-        element: <SuspenseWrapper><ResetPassword /></SuspenseWrapper> 
-      }
-    ]
+      { index: true, element: <Navigate to="/auth/login" replace /> },
+      { path: 'login', element: wrap(<Login />) },
+      { path: 'forgot-password', element: wrap(<ForgotPassword />) },
+      { path: 'reset-password', element: wrap(<ResetPassword />) },
+      { path: '*', element: <Navigate to="/auth/login" replace /> },
+    ],
   },
-  {
-    path: '*',
-    element: <SuspenseWrapper><NotFound /></SuspenseWrapper>
-  }
 ]);
+
+export default router;

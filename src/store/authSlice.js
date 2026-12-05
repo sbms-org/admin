@@ -1,131 +1,196 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { authService } from '../services/auth';
-import { supabase } from '../services/supabase';
+import { clearSession, getAccessToken } from '../services/session';
 
 const initialState = {
   user: null,
+  roles: [],
+  activeRole: null,
+  permissions: [],
   isAuthenticated: false,
-  loading: false,
-  error: null
+  loading: true,
+  initialized: false,
+  error: null,
 };
 
+function applySession(state, user) {
+  state.user = user;
+  state.roles = user?.roles ?? [];
+  state.activeRole = user?.active_role ?? state.roles[0] ?? null;
+  state.permissions = user?.permissions ?? [];
+  state.isAuthenticated = Boolean(user);
+}
+
 /**
- * Supabase handles session persistence automatically.
- * This slice now maps Supabase user/profile to Redux state.
+ * Restore the session from the access token (or the refresh cookie).
+ * Runs once at boot and again after a 401 refresh.
  */
-export const login = createAsyncThunk(
-  'auth/login',
-  async ({ credentials }, { rejectWithValue }) => {
-    try {
-      const response = await authService.login(credentials);
-
-      // response is { user, profile }
-      return {
-        user: { ...response.user, ...response.profile }
-      };
-    } catch (error) {
-      console.error('Login Error:', error);
-      return rejectWithValue(error.message || 'Login failed');
-    }
-  }
-);
-
 export const verifyToken = createAsyncThunk(
   'auth/verifyToken',
   async (_, { rejectWithValue }) => {
     try {
-      const response = await authService.verifyToken();
-      if (!response) return null;
-
-      return {
-        user: { ...response.user, ...response.profile }
-      };
+      if (!getAccessToken()) {
+        // The access token may have been cleared while the HttpOnly refresh
+        // cookie is still valid (for example after closing a tab).
+        try {
+          await authService.refresh();
+        } catch {
+          return null;
+        }
+      }
+      return await authService.me();
     } catch (error) {
-      return rejectWithValue('Token verification failed');
+      return rejectWithValue(error.message || 'Session expired');
     }
-  }
+  },
+);
+
+export const login = createAsyncThunk(
+  'auth/login',
+  async ({ identifier, password, remember = true }, { rejectWithValue }) => {
+    try {
+      await authService.login({ identifier, password, remember });
+      return await authService.me();
+    } catch (error) {
+      return rejectWithValue(error.message || 'Login failed');
+    }
+  },
+);
+
+export const register = createAsyncThunk(
+  'auth/register',
+  async (payload, { rejectWithValue }) => {
+    try {
+      return await authService.register(payload);
+    } catch (error) {
+      return rejectWithValue(error.message || 'Registration failed');
+    }
+  },
+);
+
+export const logout = createAsyncThunk('auth/logout', async () => {
+  await authService.logout();
+  return true;
+});
+
+export const switchRole = createAsyncThunk(
+  'auth/switchRole',
+  async (role, { rejectWithValue }) => {
+    try {
+      await authService.switchRole(role);
+      return await authService.me();
+    } catch (error) {
+      return rejectWithValue(error.message || 'Unable to switch role');
+    }
+  },
+);
+
+export const updateProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (updates, { rejectWithValue }) => {
+    try {
+      await authService.updateMe(updates);
+      return await authService.me();
+    } catch (error) {
+      return rejectWithValue(error.message || 'Unable to update profile');
+    }
+  },
 );
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    logout: (state) => {
-      // Clear Redux state immediately
+    clearAuth(state) {
       state.user = null;
+      state.roles = [];
+      state.activeRole = null;
+      state.permissions = [];
       state.isAuthenticated = false;
       state.loading = false;
+      state.initialized = true;
       state.error = null;
-      // Supabase logout will be handled separately
-      supabase.auth.signOut().then(() => {
-        console.log('Signed out from Supabase');
-      }).catch(err => {
-        console.error('Sign out error:', err);
-      });
+      clearSession();
     },
-    clearError: (state) => {
+    clearError(state) {
       state.error = null;
     },
-    setUser: (state, action) => {
-      state.user = action.payload;
-      state.isAuthenticated = true;
-      state.loading = false;
-    },
-    clearAuth: (state) => {
-      state.user = null;
-      state.isAuthenticated = false;
-      state.loading = false;
-    }
   },
   extraReducers: (builder) => {
     builder
-      // Login
+      .addCase(verifyToken.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(verifyToken.fulfilled, (state, action) => {
+        state.loading = false;
+        state.initialized = true;
+        state.error = null;
+        applySession(state, action.payload);
+      })
+      .addCase(verifyToken.rejected, (state) => {
+        state.loading = false;
+        state.initialized = true;
+        applySession(state, null);
+        clearSession();
+      })
       .addCase(login.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false;
-        state.isAuthenticated = true;
-        state.user = action.payload.user;
+        state.initialized = true;
+        applySession(state, action.payload);
       })
       .addCase(login.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload;
+        state.error = action.payload || 'Login failed';
       })
-      // Verify Token
-      .addCase(verifyToken.pending, (state) => {
-        // Only show loading on initial check, not background refreshes
-        if (!state.isAuthenticated) {
-          state.loading = true;
-        }
+      .addCase(register.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
-      .addCase(verifyToken.fulfilled, (state, action) => {
+      .addCase(register.fulfilled, (state) => {
         state.loading = false;
-        if (action.payload) {
-          state.isAuthenticated = true;
-          state.user = action.payload.user;
-        } else {
-          state.isAuthenticated = false;
-          state.user = null;
-        }
       })
-      .addCase(verifyToken.rejected, (state) => {
+      .addCase(register.rejected, (state, action) => {
         state.loading = false;
-        state.isAuthenticated = false;
-        state.user = null;
+        state.error = action.payload || 'Registration failed';
       })
-      // Listen for profile updates from userSlice to keep current user in sync
-      .addMatcher(
-        (action) => action.type === 'users/updateUser/fulfilled' || action.type === 'users/updateUserStatus/fulfilled',
-        (state, action) => {
-          if (state.user && state.user.id === action.payload.id) {
-            state.user = { ...state.user, ...action.payload };
-          }
-        }
-      );
-  }
+      .addCase(logout.fulfilled, (state) => {
+        applySession(state, null);
+        state.loading = false;
+        state.initialized = true;
+        clearSession();
+      })
+      .addCase(switchRole.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(switchRole.fulfilled, (state, action) => {
+        state.loading = false;
+        applySession(state, action.payload);
+      })
+      .addCase(switchRole.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload || 'Unable to switch role';
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        applySession(state, action.payload);
+      })
+      .addCase(updateProfile.rejected, (state, action) => {
+        state.error = action.payload || 'Unable to update profile';
+      });
+  },
 });
 
-export const { logout, clearError, setUser, clearAuth } = authSlice.actions;
+export const { clearAuth, clearError } = authSlice.actions;
+
+export const selectAuth = (state) => state.auth;
+export const selectUser = (state) => state.auth.user;
+export const selectActiveRole = (state) => state.auth.activeRole;
+export const selectRoles = (state) => state.auth.roles;
+export const selectHasPermission = (state, permission) =>
+  state.auth.permissions.includes(permission);
+export const selectHasRole = (state, role) => state.auth.roles.includes(role);
+
 export default authSlice.reducer;

@@ -2,20 +2,27 @@ import { Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import LoadingSpinner from './LoadingSpinner';
 
-const RoleRoute = ({ roles = [], children }) => {
-  const { isAuthenticated, loading, user } = useSelector(state => state.auth);
+/**
+ * Route-level role and permission guard.
+ *
+ * `roles` checks the roles assigned to the account (any match).
+ * `permission` checks the active role's permission set.
+ */
+const RoleRoute = ({ roles = [], permission, children }) => {
+  const { isAuthenticated, loading, initialized, roles: userRoles, permissions } =
+    useSelector((state) => state.auth);
 
-  if (loading) return <LoadingSpinner fullScreen />;
-
+  if (loading || !initialized) return <LoadingSpinner fullScreen />;
   if (!isAuthenticated) return <Navigate to="/auth/login" replace />;
 
-  if (user?.role !== 'admin') return <Navigate to="/" replace />;
+  const roleAllowed = !roles.length || roles.some((role) => userRoles.includes(role));
+  const permissionAllowed = !permission || permissions.includes(permission);
 
-  if (!roles || roles.length === 0) return children;
+  if (!roleAllowed || !permissionAllowed) {
+    return <Navigate to="/forbidden" replace />;
+  }
 
-  if (roles.includes('admin')) return children;
-
-  return <Navigate to="/" replace />;
+  return children;
 };
 
 export default RoleRoute;
