@@ -38,7 +38,7 @@ npm run dev
 ```
 
 The dev server proxies `/api` to the Express API. Point `VITE_API_PROXY` at
-the API origin (default `http://localhost:3000`). In production serve `dist/`
+the API origin (default `http://localhost:4242`). In production serve `dist/`
 from the same origin as the API so the HttpOnly refresh cookie is sent with
 credentials.
 

@@ -50,7 +50,7 @@ export default defineConfig({
     hmr: true,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY || 'http://localhost:3000',
+        target: process.env.VITE_API_PROXY || 'http://localhost:4242',
         changeOrigin: true
       }
     }
