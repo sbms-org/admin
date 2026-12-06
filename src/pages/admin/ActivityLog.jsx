@@ -6,18 +6,26 @@ import {
   Card,
   CardContent,
   Chip,
+  MenuItem,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { History as HistoryIcon } from '@mui/icons-material';
+import { useSelector } from 'react-redux';
 import PageTitle from '../../components/common/PageTitle';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import { platformService } from '../../services/sbms';
 import { formatDate } from '../../utils/constants';
 
+// Support agents only receive issue, moderation and report events from the API.
+const SUPPORT_ENTITY_TYPES = ['issue', 'report', 'moderation'];
+
 const ActivityLog = () => {
+  const roles = useSelector((state) => state.auth.roles);
+  const isAdministrator = roles.includes('administrator');
+
   const [events, setEvents] = useState([]);
   const [type, setType] = useState('');
   const [entityType, setEntityType] = useState('');
@@ -50,17 +58,54 @@ const ActivityLog = () => {
     <Box>
       <PageTitle
         title="Activity log"
-        subtitle="Append-only audit events for privileged and security-relevant actions."
+        subtitle={isAdministrator
+          ? 'Append-only audit events for privileged and security-relevant actions.'
+          : 'Issue, moderation and report events from the queues you handle.'}
         actions={
           <Stack direction="row" spacing={1}>
-            <TextField size="small" label="Event type" value={type} onChange={(event) => setType(event.target.value)} placeholder="user.suspended" />
-            <TextField size="small" label="Entity type" value={entityType} onChange={(event) => setEntityType(event.target.value)} placeholder="user" />
+            <TextField
+              size="small"
+              label="Event type"
+              value={type}
+              onChange={(event) => setType(event.target.value)}
+              placeholder={isAdministrator ? 'user.suspended' : 'issue.updated'}
+            />
+            {isAdministrator ? (
+              <TextField
+                size="small"
+                label="Entity type"
+                value={entityType}
+                onChange={(event) => setEntityType(event.target.value)}
+                placeholder="user"
+              />
+            ) : (
+              <TextField
+                select
+                size="small"
+                label="Entity type"
+                value={entityType}
+                onChange={(event) => setEntityType(event.target.value)}
+                sx={{ minWidth: 160 }}
+              >
+                <MenuItem value="">All</MenuItem>
+                {SUPPORT_ENTITY_TYPES.map((item) => (
+                  <MenuItem key={item} value={item}>{item}</MenuItem>
+                ))}
+              </TextField>
+            )}
             <Button onClick={load} disabled={loading}>Refresh</Button>
           </Stack>
         }
       />
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+
+      {!isAdministrator && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          The activity log is limited to issues, moderation and reports. Login history,
+          role changes and configuration audit are administrator-only.
+        </Alert>
+      )}
 
       {loading ? (
         <LoadingSpinner message="Loading audit events…" />
