@@ -38,9 +38,11 @@ npm run dev
 ```
 
 The dev server proxies `/api` to the Express API. Point `VITE_API_PROXY` at
-the API origin (default `http://localhost:4242`). In production serve `dist/`
-from the same origin as the API so the HttpOnly refresh cookie is sent with
-credentials.
+the API origin (default `http://localhost:4242`). Production builds default to
+the Render API `https://api-l6yn.onrender.com/api/v1`; set `VITE_API_BASE_URL`
+to override it. The API must list the deployed origin in `CORS_ORIGINS`, and
+its refresh cookie uses `SameSite=None; Secure` so the cross-origin session
+works.
 
 ```bash
 npm run build

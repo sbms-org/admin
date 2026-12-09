@@ -6,7 +6,13 @@ import {
   setAccessToken,
 } from './session';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+// Explicit env wins; production builds fall back to the deployed Render API,
+// while local development keeps using the same-origin Vite proxy.
+const baseURL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD
+    ? 'https://api-l6yn.onrender.com/api/v1'
+    : '/api/v1');
 
 const api = axios.create({
   baseURL,
