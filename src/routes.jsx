@@ -26,6 +26,7 @@ const FeatureFlags = lazy(() => import('./pages/admin/FeatureFlags'));
 const NotificationTemplates = lazy(() => import('./pages/admin/NotificationTemplates'));
 const Localization = lazy(() => import('./pages/admin/Localization'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
+const Notifications = lazy(() => import('./pages/admin/Notifications'));
 const Forbidden = lazy(() => import('./pages/admin/Forbidden'));
 const NotFound = lazy(() => import('./pages/admin/NotFound'));
 
@@ -71,6 +72,7 @@ export const router = createBrowserRouter([
       { path: 'localization', element: adminRoute(<Localization />, PERMISSIONS.CONFIGURE_PLATFORM) },
 
       { path: 'settings', element: wrap(<Settings />) },
+      { path: 'notifications', element: consoleRoute(<Notifications />) },
       { path: 'forbidden', element: wrap(<Forbidden />) },
       { path: '*', element: wrap(<NotFound />) },
     ],

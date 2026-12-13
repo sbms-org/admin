@@ -90,10 +90,12 @@ export const trustService = {
 
 export const communicationService = {
   notifications: (params = {}) => get('/notifications', { params }),
+  unreadNotificationCount: () => get('/notifications/unread-count'),
   readNotification: (id) => patch(`/notifications/${id}/read`),
   readAllNotifications: () => post('/notifications/read-all'),
   notificationPreferences: () => get('/notification-preferences'),
   replaceNotificationPreferences: (payload) => put('/notification-preferences', payload),
+  registerDevice: (payload) => post('/devices', payload),
   templates: () => get('/admin/notification-templates'),
   createTemplate: (payload) => post('/admin/notification-templates', payload),
   updateTemplate: (id, payload) => patch(`/admin/notification-templates/${id}`, payload),

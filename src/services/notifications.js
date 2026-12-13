@@ -14,8 +14,8 @@ export const notificationService = {
   },
 
   async getUnreadCount() {
-    const items = await this.getNotifications({ limit: 100, unreadOnly: true });
-    return items.length;
+    const result = await communicationService.unreadNotificationCount();
+    return Number(result?.count ?? 0);
   },
 
   async markAsRead(notificationId) {

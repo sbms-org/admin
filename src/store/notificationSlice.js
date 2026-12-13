@@ -59,6 +59,7 @@ const notificationSlice = createSlice({
   initialState,
   reducers: {
     addRealtimeNotification(state, action) {
+      if (state.items.some((item) => item.id === action.payload.id)) return;
       state.items.unshift(action.payload);
       state.unreadCount += 1;
     },

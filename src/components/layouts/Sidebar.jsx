@@ -23,6 +23,7 @@ import {
   GppMaybe as TrustIcon,
   History as ActivityIcon,
   Language as LocalizationIcon,
+  Notifications as NotificationsIcon,
   NotificationsActive as TemplatesIcon,
   People as PeopleIcon,
   Place as PlaceIcon,
@@ -67,6 +68,7 @@ const GROUPS = [
   {
     label: 'Account',
     items: [
+      { text: 'Notifications', icon: <NotificationsIcon />, path: '/notifications', badgeKey: 'notifications' },
       { text: 'My settings', icon: <SettingsIcon />, path: '/settings' },
     ],
   },

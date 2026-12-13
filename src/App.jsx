@@ -8,6 +8,7 @@ import { darkTheme, lightTheme } from './assets/styles/theme';
 import { clearAuth, verifyToken } from './store/authSlice';
 import LoadingSpinner from './components/common/LoadingSpinner';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { initPushNotifications } from './services/pushNotifications';
 
 const LoadingFallback = () => (
   <div
@@ -30,6 +31,10 @@ function App() {
   useEffect(() => {
     dispatch(verifyToken());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (user?.id) initPushNotifications();
+  }, [user?.id]);
 
   useEffect(() => {
     const handleUnauthorized = () => dispatch(clearAuth());
