@@ -18,6 +18,7 @@ import {
   Assessment as ReportsIcon,
   Badge as VerificationIcon,
   Category as CategoryIcon,
+  ChatBubbleOutline as MessagesIcon,
   Dashboard as DashboardIcon,
   Flag as FlagIcon,
   GppMaybe as TrustIcon,
@@ -43,6 +44,7 @@ const GROUPS = [
       { text: 'Overview', icon: <DashboardIcon />, path: '/', permission: PERMISSIONS.VIEW_PLATFORM_REPORTS },
       { text: 'Verifications', icon: <VerificationIcon />, path: '/verifications', permission: PERMISSIONS.VERIFY_PROVIDERS },
       { text: 'Issues', icon: <IssuesIcon />, path: '/issues', permission: PERMISSIONS.HANDLE_ISSUES_REPORTS },
+      { text: 'Messages', icon: <MessagesIcon />, path: '/messages', permission: PERMISSIONS.HANDLE_ISSUES_REPORTS },
       { text: 'Trust and safety', icon: <TrustIcon />, path: '/trust', permission: PERMISSIONS.HANDLE_ISSUES_REPORTS },
     ],
   },
@@ -56,7 +58,7 @@ const GROUPS = [
   {
     label: 'Administration',
     items: [
-      { text: 'Users', icon: <PeopleIcon />, path: '/users', permission: PERMISSIONS.CONFIGURE_PLATFORM },
+      { text: 'Users', icon: <PeopleIcon />, path: '/users', permission: PERMISSIONS.MANAGE_USERS },
       { text: 'Categories', icon: <CategoryIcon />, path: '/categories', permission: PERMISSIONS.CONFIGURE_PLATFORM },
       { text: 'Meeting places', icon: <PlaceIcon />, path: '/places', permission: PERMISSIONS.CONFIGURE_PLATFORM },
       { text: 'Platform settings', icon: <PlatformSettingsIcon />, path: '/platform-settings', permission: PERMISSIONS.CONFIGURE_PLATFORM },

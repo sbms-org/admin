@@ -15,6 +15,7 @@ const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const Verifications = lazy(() => import('./pages/admin/Verifications'));
 const Issues = lazy(() => import('./pages/admin/Issues'));
 const IssueDetail = lazy(() => import('./pages/admin/IssueDetail'));
+const Messages = lazy(() => import('./pages/admin/Messages'));
 const Trust = lazy(() => import('./pages/admin/Trust'));
 const Reports = lazy(() => import('./pages/admin/Reports'));
 const ActivityLog = lazy(() => import('./pages/admin/ActivityLog'));
@@ -59,11 +60,12 @@ export const router = createBrowserRouter([
       { path: 'verifications', element: consoleRoute(<Verifications />, PERMISSIONS.VERIFY_PROVIDERS) },
       { path: 'issues', element: consoleRoute(<Issues />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
       { path: 'issues/:id', element: consoleRoute(<IssueDetail />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
+      { path: 'messages', element: consoleRoute(<Messages />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
       { path: 'trust', element: consoleRoute(<Trust />, PERMISSIONS.HANDLE_ISSUES_REPORTS) },
       { path: 'reports', element: consoleRoute(<Reports />, PERMISSIONS.VIEW_PLATFORM_REPORTS) },
       { path: 'activity', element: consoleRoute(<ActivityLog />, PERMISSIONS.VIEW_ACTIVITY_LOG) },
 
-      { path: 'users', element: adminRoute(<Users />, PERMISSIONS.CONFIGURE_PLATFORM) },
+      { path: 'users', element: consoleRoute(<Users />, PERMISSIONS.MANAGE_USERS) },
       { path: 'categories', element: adminRoute(<Categories />, PERMISSIONS.CONFIGURE_PLATFORM) },
       { path: 'places', element: adminRoute(<MeetingPlaces />, PERMISSIONS.CONFIGURE_PLATFORM) },
       { path: 'platform-settings', element: adminRoute(<PlatformSettings />, PERMISSIONS.CONFIGURE_PLATFORM) },

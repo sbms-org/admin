@@ -54,6 +54,7 @@ export const platformService = {
 
 export const userService = {
   list: (params = {}) => get('/admin/users', { params }),
+  create: (payload) => post('/admin/users', payload),
   get: (id) => get(`/admin/users/${id}`),
   roles: () => get('/admin/users/roles'),
   permissions: () => get('/admin/users/permissions'),
@@ -67,12 +68,17 @@ export const userService = {
 };
 
 export const supportService = {
+  createIssue: (payload) => post('/issues', payload),
   issues: (params = {}) => get('/issues', { params }),
   issue: (id) => get(`/issues/${id}`),
   updateIssue: (id, payload) => patch(`/issues/${id}`, payload),
   messages: (id) => get(`/issues/${id}/messages`),
   postMessage: (id, payload) => post(`/issues/${id}/messages`, payload),
+  editMessage: (id, messageId, content) =>
+    patch(`/issues/${id}/messages/${messageId}`, { content }),
+  deleteMessage: (id, messageId) => del(`/issues/${id}/messages/${messageId}`),
   closeIssue: (id) => post(`/issues/${id}/close`),
+  reopenIssue: (id) => post(`/issues/${id}/reopen`),
   sla: (id) => get(`/issues/${id}/sla`),
 };
 

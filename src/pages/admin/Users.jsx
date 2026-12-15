@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Alert,
   Box,
@@ -25,6 +26,7 @@ import { userService } from '../../services/sbms';
 import { ROLE_LABELS, formatDate } from '../../utils/constants';
 
 const CANONICAL_ROLES = ['client', 'provider', 'support_agent', 'administrator'];
+const SUPPORT_MANAGED_ROLES = ['client', 'provider'];
 
 const parseRoles = (row) =>
   (row?.role_codes || '')
@@ -33,6 +35,13 @@ const parseRoles = (row) =>
     .filter(Boolean);
 
 const Users = () => {
+  const authRoles = useSelector((state) => state.auth.roles);
+  const isAdmin = authRoles.includes('administrator');
+  const manageableRoles = useMemo(
+    () => (isAdmin ? CANONICAL_ROLES : SUPPORT_MANAGED_ROLES),
+    [isAdmin],
+  );
+
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [search, setSearch] = useState('');
@@ -46,6 +55,16 @@ const Users = () => {
   const [busy, setBusy] = useState(false);
   const [cursor, setCursor] = useState(null);
   const [meta, setMeta] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role_codes: ['client'],
+  });
+  const [editingUser, setEditingUser] = useState(null);
+  const [editForm, setEditForm] = useState({ full_name: '', email: '' });
 
   const load = useCallback(async (nextCursor = null, append = false) => {
     setLoading(true);
@@ -78,9 +97,17 @@ const Users = () => {
     return () => clearTimeout(timer);
   }, [load]);
 
+  const roleCodes = useMemo(
+    () =>
+      roles
+        .map((role) => role.code)
+        .filter((code) => manageableRoles.includes(code)),
+    [roles, manageableRoles],
+  );
+
   const openRoles = (user) => {
     setSelected(user);
-    setSelectedRoles(parseRoles(user));
+    setSelectedRoles(parseRoles(user).filter((code) => manageableRoles.includes(code)));
     setNotice('');
   };
 
@@ -128,11 +155,90 @@ const Users = () => {
     }
   };
 
+  const openCreate = () => {
+    setCreateForm({
+      full_name: '',
+      email: '',
+      phone: '',
+      password: '',
+      role_codes: [isAdmin ? 'support_agent' : 'client'],
+    });
+    setCreateOpen(true);
+    setNotice('');
+  };
+
+  const submitCreate = async () => {
+    if (!createForm.full_name.trim() || (!createForm.email.trim() && !createForm.phone.trim())) {
+      setError('A name and at least one contact (email or phone) are required.');
+      return;
+    }
+    if (createForm.password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await userService.create({
+        full_name: createForm.full_name.trim(),
+        email: createForm.email.trim() || undefined,
+        phone: createForm.phone.trim() || undefined,
+        password: createForm.password,
+        role_codes: createForm.role_codes,
+      });
+      setCreateOpen(false);
+      setNotice('Account created.');
+      await load();
+    } catch (err) {
+      setError(err.message || 'Unable to create the account');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openEdit = (user) => {
+    setEditingUser(user);
+    setEditForm({ full_name: user.full_name || '', email: user.email || '' });
+    setNotice('');
+  };
+
+  const submitEdit = async () => {
+    if (!editingUser) return;
+    setBusy(true);
+    setError('');
+    try {
+      await userService.update(editingUser.id, {
+        full_name: editForm.full_name.trim() || undefined,
+        email: editForm.email.trim() || undefined,
+      });
+      setNotice('Account updated.');
+      setEditingUser(null);
+      await load();
+    } catch (err) {
+      setError(err.message || 'Unable to update the account');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleFormRole = (code) => {
+    setCreateForm((prev) => ({
+      ...prev,
+      role_codes: prev.role_codes.includes(code)
+        ? prev.role_codes.filter((item) => item !== code)
+        : [...prev.role_codes, code],
+    }));
+  };
+
   return (
     <Box>
       <PageTitle
         title="Users"
-        subtitle={`${meta?.total_count ?? users.length} accounts. Search, suspend and maintain role assignments.`}
+        subtitle={`${meta?.total_count ?? users.length} accounts. ${
+          isAdmin
+            ? 'Create support users and manage every role.'
+            : 'Support manages client and provider accounts only.'
+        }`}
         actions={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <TextField
@@ -150,7 +256,7 @@ const Users = () => {
               sx={{ minWidth: 160 }}
             >
               <MenuItem value="">All roles</MenuItem>
-              {CANONICAL_ROLES.map((code) => (
+              {roleCodes.map((code) => (
                 <MenuItem key={code} value={code}>{ROLE_LABELS[code]}</MenuItem>
               ))}
             </TextField>
@@ -166,6 +272,9 @@ const Users = () => {
               <MenuItem value="true">Active</MenuItem>
               <MenuItem value="false">Suspended</MenuItem>
             </TextField>
+            <Button variant="contained" onClick={openCreate}>
+              New account
+            </Button>
           </Stack>
         }
       />
@@ -208,6 +317,7 @@ const Users = () => {
                     </Box>
                     <Stack direction="row" spacing={1} alignItems="center">
                       <Chip size="small" label={user.is_active ? 'Active' : 'Suspended'} color={user.is_active ? 'success' : 'error'} />
+                      <Button size="small" onClick={() => openEdit(user)}>Edit</Button>
                       <Button size="small" onClick={() => openRoles(user)}>Roles</Button>
                       <Button
                         size="small"
@@ -239,7 +349,7 @@ const Users = () => {
             administrator is blocked by the API.
           </Typography>
           <Stack>
-            {CANONICAL_ROLES.map((code) => (
+            {roleCodes.map((code) => (
               <FormControlLabel
                 key={code}
                 control={
@@ -264,6 +374,99 @@ const Users = () => {
           <Button onClick={() => setSelected(null)}>Cancel</Button>
           <Button variant="contained" onClick={saveRoles} disabled={busy || selectedRoles.length === 0}>
             Save roles
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>New account</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField
+              label="Full name"
+              value={createForm.full_name}
+              onChange={(event) => setCreateForm((prev) => ({ ...prev, full_name: event.target.value }))}
+              fullWidth
+              required
+            />
+            <TextField
+              label="Email"
+              type="email"
+              value={createForm.email}
+              onChange={(event) => setCreateForm((prev) => ({ ...prev, email: event.target.value }))}
+              fullWidth
+            />
+            <TextField
+              label="Phone"
+              value={createForm.phone}
+              onChange={(event) => setCreateForm((prev) => ({ ...prev, phone: event.target.value }))}
+              fullWidth
+            />
+            <TextField
+              label="Temporary password"
+              type="password"
+              value={createForm.password}
+              onChange={(event) => setCreateForm((prev) => ({ ...prev, password: event.target.value }))}
+              fullWidth
+              required
+              helperText="At least 8 characters. The user can change it after signing in."
+            />
+            <Box>
+              <Typography variant="caption" color="text.secondary">
+                Roles
+              </Typography>
+              <Stack direction="row" flexWrap="wrap" useFlexGap>
+                {roleCodes.map((code) => (
+                  <FormControlLabel
+                    key={code}
+                    control={
+                      <Checkbox
+                        checked={createForm.role_codes.includes(code)}
+                        onChange={() => toggleFormRole(code)}
+                      />
+                    }
+                    label={ROLE_LABELS[code]}
+                  />
+                ))}
+              </Stack>
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={submitCreate}
+            disabled={busy || createForm.role_codes.length === 0}
+          >
+            Create account
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(editingUser)} onClose={() => setEditingUser(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Edit account</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField
+              label="Full name"
+              value={editForm.full_name}
+              onChange={(event) => setEditForm((prev) => ({ ...prev, full_name: event.target.value }))}
+              fullWidth
+            />
+            <TextField
+              label="Email"
+              type="email"
+              value={editForm.email}
+              onChange={(event) => setEditForm((prev) => ({ ...prev, email: event.target.value }))}
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditingUser(null)}>Cancel</Button>
+          <Button variant="contained" onClick={submitEdit} disabled={busy}>
+            Save changes
           </Button>
         </DialogActions>
       </Dialog>

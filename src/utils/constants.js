@@ -45,6 +45,7 @@ export const PERMISSIONS = {
   VIEW_PLATFORM_REPORTS: 'view_platform_reports',
   VERIFY_PROVIDERS: 'verify_providers',
   CONFIGURE_PLATFORM: 'configure_platform',
+  MANAGE_USERS: 'manage_users',
   VIEW_ACTIVITY_LOG: 'view_activity_log',
 };
 
